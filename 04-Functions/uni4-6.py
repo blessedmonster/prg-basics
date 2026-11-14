@@ -7,7 +7,7 @@ def pts_to_grade(points):
     elif points >= 10:
         grade = 'Satisfactory'
     else:
-        grade = 'Failed'
+        grade = 'Fail'
     return grade
 
 test_result = 15
