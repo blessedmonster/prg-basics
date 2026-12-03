@@ -1,13 +1,9 @@
-def read_from_file(name):
-   with open(name, 'r') as file:
-      content = file.read()
-   return content
-
-file_content = read_from_file('pets.txt')
-
-print(file_content)
-
-words = file_content.split()
-
-word_count = len(words)
-print(f"NUMBER OF WORDS: {word_count}")
+with open('pets.txt', 'r') as file:
+    content = file.read()
+count = 0
+content_split = content.split()
+for i in content_split:
+    count += 1
+    
+print(content)
+print("The amount of words:", count)
