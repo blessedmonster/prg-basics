@@ -12,4 +12,5 @@ print('Second to last value', arr[-2])
 print('middle value', arr[len(arr) // 2])
 print('all values', end=' ')
 for i in arr:
-    print(i, end=' ')
+    print(i, end=' ')   
+

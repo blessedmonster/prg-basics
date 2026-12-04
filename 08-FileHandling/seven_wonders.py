@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 ##
+=======
+###
+>>>>>>> 8a90b4e6ecdba9cf3c20dc2484d2106a49d122fb
 # Writes Seven Wonders of the World to a file
 #
 seven_wonders = [
@@ -16,10 +20,9 @@ file_name = 'seven_wonders.txt'
 
 # Sort data alphabetically
 seven_wonders.sort()
-
 # Write data to the file
 with open(file_name, 'w') as file:
-    for item in seven_wonders:
-        file.write(f"{item}\n")
+      for item in seven_wonders:
+         file.write(f"{seven_wonders}")
 
-print(f"Seven Wonders have been written to {file_name}.")
+print(seven_wonders)

@@ -14,4 +14,4 @@ with open(file_name, 'w') as file:
    file.write(f"Director: {director}\n")
    file.write(f"Lead Actor: {lead_actor}\n")
 
-print(f"Movie details have been written to {file_name}.")   
+print(f"Movie details have been written to {file_name}.")
