@@ -7,10 +7,12 @@ original_file = 'healthy_lifestyle.txt'
 target_file = 'copy_healthy_lifestyle.txt'
 
 # read the content of the original file
-with open(file_name, 'w') as file:
-   content = file.read('healthy_lifestyle.txt')
-   
+with open(original_file, 'r') as file:
+   content = file.read()
 
 # write the content to the target file (copy)
-with ... as ...:
-   ... .write(...)
+with open(target_file, 'w') as file:
+   file.write(f'{content}')
+
+with open(target_file, 'r') as file:
+   print(file.read())
