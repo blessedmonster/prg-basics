@@ -23,7 +23,7 @@ print('Number of stack elements:', cards.qsize())
 # removes and prints elements from the top of the stack
 while not cards.empty():
     card = cards.get()
-    print(card)
+    print(card) 
 
 """
 Note the order of the printed elements.
