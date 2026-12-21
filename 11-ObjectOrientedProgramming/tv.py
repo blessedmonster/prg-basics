@@ -3,9 +3,14 @@
 class TV:
    def __init__(self):
       self.is_on = False
+      self.channel_no = 1
    def turn_off(self):
-      self.turn_on = False
+      self.is_on = False
    def turn_on (self):
-      self.turn_on = True
+      self.is_on = True
    def show_status(self):
-      print(f"{self.turn_on}")
+      if self.is_on:
+         print(f"Tv is on, {self.channel_no}")
+      else:
+         print("Tv is off")
+   

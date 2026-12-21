@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EQUINE — Realistic 3D Horse</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    color-scheme: dark;
+    --accent: #e4c49b;
+    --muted: #a5afa9;
+    --border: rgba(255,255,255,.11);
+}
+
+body {
+    overflow: hidden;
+    background: #182421;
+    color: #f3f0e9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#viewport {
+    position: fixed;
+    inset: 0;
+}
+
+canvas {
+    display: block;
+    outline: none;
+    touch-action: none;
+}
+
+header {
+    position: fixed;
+    left: 36px;
+    top: 32px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.eyebrow {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+}
+
+h1 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(34px, 5vw, 58px);
+    letter-spacing: 6px;
+    margin-top: 7px;
+}
+
+.subtitle {
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.panel {
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    width: 280px;
+    max-height: calc(100dvh - 52px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--border);
+    background: rgba(15,23,22,.83);
+    border-radius: 20px;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.24);
+    z-index: 4;
+    scrollbar-width: thin;
+}
+
+.panel-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2.6px;
+    color: var(--accent);
+    margin-bottom: 23px;
+}
+
+.label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 11px;
+    color: #d8ded9;
+}
+
+.value {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+}
+
+.swatches {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px;
+}
+
+button {
+    cursor: pointer;
+    font: inherit;
+    transition: .2s ease;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.swatch {
+    width: 33px;
+    height: 33px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.2);
+    background:
+        radial-gradient(
+            circle at 30% 25%,
+            rgba(255,255,255,.24),
+            transparent 60%
+        ),
+        var(--coat);
+    box-shadow: inset 0 -5px 9px rgba(0,0,0,.24);
+}
+
+.swatch:hover {
+    transform: scale(1.1);
+}
+
+.swatch.active {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+}
+
+.setting {
+    margin-bottom: 21px;
+}
+
+input[type="range"] {
+    width: 100%;
+    height: 4px;
+    display: block;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.control {
+    background: rgba(255,255,255,.055);
+    color: #e6ebe7;
+    border: 1px solid var(--border);
+    padding: 12px 5px;
+    border-radius: 10px;
+    font-size: 12px;
+}
+
+.control:hover {
+    background: rgba(255,255,255,.13);
+}
+
+.control.active {
+    color: #24221d;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+#reset {
+    grid-column: 1 / -1;
+}
+
+.instructions {
+    position: fixed;
+    left: 36px;
+    bottom: 30px;
+    font-size: 12px;
+    line-height: 2;
+    color: #aab5af;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.instructions b {
+    font-weight: 500;
+    color: #eaece7;
+    margin-right: 8px;
+}
+
+#loading {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #182421;
+    z-index: 20;
+    transition: opacity .55s ease;
+    text-align: center;
+    padding: 30px;
+}
+
+#loading.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loading-title {
+    color: #eee3d2;
+    font-family: Georgia, serif;
+    font-size: 36px;
+    letter-spacing: 8px;
+    margin-bottom: 30px;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.1);
+    border-top-color: var(--accent);
+    animation: spin .9s linear infinite;
+    margin-bottom: 23px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+#status {
+    font-size: 13px;
+    line-height: 1.8;
+    max-width: 420px;
+    color: var(--accent);
+}
+
+#retry {
+    display: none;
+    margin-top: 20px;
+    padding: 12px 25px;
+}
+
+@media(max-width: 720px) {
+    header {
+        top: 20px;
+        left: 20px;
+    }
+
+    .panel {
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 42dvh;
+        padding: 16px 20px;
+    }
+
+    .panel-title,
+    .instructions {
+        display: none;
+    }
+
+    .swatches {
+        justify-content: flex-start;
+        gap: 20px;
+    }
+
+    .swatch {
+        width: 27px;
+        height: 27px;
+    }
+
+    .divider {
+        margin: 15px 0;
+    }
+
+    .setting {
+        margin-bottom: 17px;
+    }
+
+    .buttons {
+        grid-template-columns: repeat(3,1fr);
+    }
+
+    #reset {
+        grid-column: auto;
+    }
+
+    .control {
+        font-size: 11px;
+    }
+}
+
+@media(max-height: 500px) and (orientation: landscape) {
+    .panel {
+        left: auto;
+        right: 12px;
+        bottom: 12px;
+        width: 230px;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .instructions {
+        display: none;
+    }
+}
+</style>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
+</head>
+
+<body>
+
+<div id="viewport"></div>
+
+<header>
+    <div class="eyebrow">Interactive 3D Experience</div>
+    <h1>EQUINE</h1>
+    <div class="subtitle">Grace in motion.</div>
+</header>
+
+<aside class="panel">
+
+    <div class="panel-title">Horse customization</div>
+
+    <div class="label">
+        <span>Coat color</span>
+        <span class="value" id="coatName">Bay</span>
+    </div>
+
+    <div class="swatches">
+
+        <button class="swatch active"
+                style="--coat:#75412b"
+                data-coat="Bay"
+                aria-label="Bay"
+                aria-pressed="true"></button>
+
+        <button class="swatch"
+                style="--coat:#a8582e"
+                data-coat="Chestnut"
+                aria-label="Chestnut"
+                aria-pressed="false"></button>
+
+        <button class="swatch"
+                style="--coat:#252222"
+                data-coat="Black"
+                aria-label="Black"
+                aria-pressed="false"></button>
+
+        <button class="swatch"
+                style="--coat:#bcbab3"
+                data-coat="Grey"
+                aria-label="Grey"
+                aria-pressed="false"></button>
+
+        <button class="swatch"
+                style="--coat:#c69355"
+                data-coat="Palomino"
+                aria-label="Palomino"
+                aria-pressed="false"></button>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="setting">
+        <label class="label" for="detail">
+            <span>Hair detail</span>
+            <span class="value" id="detailValue">100%</span>
+        </label>
+        <input id="detail" type="range"
+               min="0" max="2" step="0.05" value="1">
+    </div>
+
+    <div class="setting">
+        <label class="label" for="density">
+            <span>Hair fineness</span>
+            <span class="value" id="densityValue">7.5</span>
+        </label>
+        <input id="density" type="range"
+               min="3" max="15" step="0.5" value="7.5">
+    </div>
+
+    <div class="setting">
+        <label class="label" for="shine">
+            <span>Coat shine</span>
+            <span class="value" id="shineValue">100%</span>
+        </label>
+        <input id="shine" type="range"
+               min="0" max="1.8" step="0.05" value="1">
+    </div>
+
+    <div class="setting">
+        <label class="label" for="speed">
+            <span>Animation speed</span>
+            <span class="value" id="speedValue">1.00×</span>
+        </label>
+        <input id="speed" type="range"
+               min="0.1" max="2" step="0.05" value="1">
+    </div>
+
+    <div class="buttons">
+        <button class="control active" id="play">❚❚ Pause</button>
+        <button class="control" id="rotate"
+                aria-pressed="false">↻ Auto orbit</button>
+        <button class="control" id="reset">Reset camera</button>
+    </div>
+
+</aside>
+
+<div class="instructions">
+    <div><b>Left drag</b>Rotate</div>
+    <div><b>Scroll</b>Zoom</div>
+    <div><b>Right drag</b>Pan</div>
+    <div><b>Space</b>Play / Pause</div>
+    <div><b>R</b>Reset camera</div>
+</div>
+
+<div id="loading" role="status">
+    <div class="loading-title">EQUINE</div>
+    <div class="spinner"></div>
+    <div id="status">Preparing the 3D experience…</div>
+    <button id="retry" class="control"
+            onclick="location.reload()">Retry</button>
+</div>
+
+<script type="module">
+
+import * as THREE from "three";
+
+import { OrbitControls } from
+    "three/addons/controls/OrbitControls.js";
+
+import { GLTFLoader } from
+    "three/addons/loaders/GLTFLoader.js";
+
+import { RoomEnvironment } from
+    "three/addons/environments/RoomEnvironment.js";
+
+// ============================================================
+// APPLICATION
+// ============================================================
+
+const $ = id => document.getElementById(id);
+
+const viewport = $("viewport");
+const loading = $("loading");
+const status = $("status");
+
+const clock = new THREE.Clock();
+
+let renderer;
+let mixer = null;
+let playing = true;
+let ready = false;
+
+let animationSpeed = 1;
+let coatShine = 1;
+let selectedCoat = "Bay";
+
+let horseWidth = 3.65;
+let horseHeight = 2.3;
+
+const coatMaterials = [];
+
+function showError(message, error) {
+
+    console.error(error);
+
+    loading.classList.remove("hidden");
+
+    document.querySelector(".spinner").style.display = "none";
+
+    status.textContent = message;
+
+    $("retry").style.display = "block";
+}
+
+function nextFrame() {
+    return new Promise(resolve => requestAnimationFrame(resolve));
+}
+
+// ============================================================
+// RENDERER
+// ============================================================
+
+try {
+
+    renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance"
+    });
+
+} catch (error) {
+
+    showError(
+        "WebGL 2 could not start. Please enable hardware " +
+        "acceleration or use a compatible browser.",
+        error
+    );
+
+    throw error;
+}
+
+renderer.setSize(innerWidth, innerHeight);
+
+renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 2)
+);
+
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
+
+viewport.appendChild(renderer.domElement);
+
+// ============================================================
+// SCENE
+// ============================================================
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color("#263632");
+
+scene.fog = new THREE.FogExp2(
+    "#263632",
+    0.052
+);
+
+const camera = new THREE.PerspectiveCamera(
+    36,
+    innerWidth / innerHeight,
+    0.025,
+    150
+);
+
+camera.position.set(2.4, 1.8, 6.3);
+
+const controls = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+
+controls.enablePan = true;
+controls.enableZoom = true;
+
+controls.minDistance = 0.65;
+controls.maxDistance = 24;
+
+controls.minPolarAngle = 0.15;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+controls.autoRotate = false;
+controls.autoRotateSpeed = 1.3;
+
+controls.target.set(0, 1.15, 0);
+
+controls.update();
+
+// ============================================================
+// ENVIRONMENT
+// ============================================================
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+const room = new RoomEnvironment();
+
+const environment = pmrem.fromScene(room, 0.04);
+
+scene.environment = environment.texture;
+scene.environmentIntensity = 0.55;
+
+room.dispose();
+pmrem.dispose();
+
+// ============================================================
+// LIGHTING
+// ============================================================
+
+const hemisphereLight = new THREE.HemisphereLight(
+    "#e1edff",
+    "#9c8060",
+    0.62
+);
+
+scene.add(hemisphereLight);
+
+const keyLight = new THREE.DirectionalLight(
+    "#ffe6ca",
+    2.65
+);
+
+keyLight.position.set(-4.5, 6.5, 3.8);
+keyLight.target.position.set(0, 1.0, 0);
+
+keyLight.castShadow = true;
+
+keyLight.shadow.mapSize.set(2048, 2048);
+
+Object.assign(keyLight.shadow.camera, {
+    left: -4.5,
+    right: 4.5,
+    top: 4.5,
+    bottom: -4.5,
+    near: 0.1,
+    far: 24
+});
+
+keyLight.shadow.camera.updateProjectionMatrix();
+
+keyLight.shadow.bias = -0.00015;
+keyLight.shadow.normalBias = 0.012;
+
+scene.add(keyLight, keyLight.target);
+
+const fillLight = new THREE.DirectionalLight(
+    "#c8dded",
+    0.52
+);
+
+fillLight.position.set(4.8, 2.7, 4.5);
+
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(
+    "#ffdfb9",
+    2.15
+);
+
+rimLight.position.set(1.5, 3.5, -5.5);
+
+scene.add(rimLight);
+
+const overheadLight = new THREE.DirectionalLight(
+    "#fff1dc",
+    0.38
+);
+
+overheadLight.position.set(-1, 6, -1);
+
+scene.add(overheadLight);
+
+// ============================================================
+// SEEDED RANDOM GENERATOR
+// ============================================================
+
+function seededRandom(seed) {
+
+    return function() {
+
+        seed = (
+            Math.imul(seed, 1664525) + 1013904223
+        ) >>> 0;
+
+        return seed / 4294967296;
+    };
+}
+
+// ============================================================
+// GROUND
+// ============================================================
+
+function createGroundTexture() {
+
+    const size = 512;
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = size;
+    canvas.height = size;
+
+    const ctx = canvas.getContext("2d");
+
+    const image = ctx.createImageData(size, size);
+
+    const random = seededRandom(51324);
+
+    for (let i = 0; i < image.data.length; i += 4) {
+
+        const grain = random() * 18 - 9;
+
+        image.data[i] = 79 + grain;
+        image.data[i + 1] = 89 + grain;
+        image.data[i + 2] = 77 + grain;
+        image.data[i + 3] = 255;
+    }
+
+    ctx.putImageData(image, 0, 0);
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+
+    texture.repeat.set(45, 45);
+
+    texture.anisotropy = Math.min(
+        8,
+        renderer.capabilities.getMaxAnisotropy()
+    );
+
+    return texture;
+}
+
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 120),
+    new THREE.MeshStandardMaterial({
+        map: createGroundTexture(),
+        color: "#a0aa9e",
+        roughness: 0.98,
+        metalness: 0
+    })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.015;
+
+ground.receiveShadow = true;
+
+scene.add(ground);
+
+// ============================================================
+// AMBIENT CONTACT SHADOW
+// ============================================================
+
+function createContactShadow() {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 256;
+    canvas.height = 256;
+
+    const ctx = canvas.getContext("2d");
+
+    const gradient = ctx.createRadialGradient(
+        128,128,0,
+        128,128,128
+    );
+
+    gradient.addColorStop(0, "rgba(0,0,0,.65)");
+    gradient.addColorStop(.45, "rgba(0,0,0,.34)");
+    gradient.addColorStop(.8, "rgba(0,0,0,.09)");
+    gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,256,256);
+
+    const map = new THREE.CanvasTexture(canvas);
+
+    const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6,1.5),
+        new THREE.MeshBasicMaterial({
+            map,
+            transparent: true,
+            opacity: 0.65,
+            depthWrite: false
+        })
+    );
+
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -0.009;
+
+    return shadow;
+}
+
+scene.add(createContactShadow());
+
+// ============================================================
+// HORSE COAT PRESETS
+// ============================================================
+
+const presets = {
+
+    Bay: {
+        color: "#75412b",
+        roughness: 0.54,
+        sheen: 0.46,
+        sheenColor: "#b78c70",
+        sheenRoughness: 0.65,
+        specular: 0.36,
+        pigmentation: 0.34,
+        hairIntensity: 0.85,
+        legDarkness: 0.32
+    },
+
+    Chestnut: {
+        color: "#a8582e",
+        roughness: 0.56,
+        sheen: 0.49,
+        sheenColor: "#d79b6c",
+        sheenRoughness: 0.68,
+        specular: 0.35,
+        pigmentation: 0.36,
+        hairIntensity: 0.90,
+        legDarkness: 0.1
+    },
+
+    Black: {
+        color: "#252222",
+        roughness: 0.46,
+        sheen: 0.39,
+        sheenColor: "#62636a",
+        sheenRoughness: 0.58,
+        specular: 0.45,
+        pigmentation: 0.23,
+        hairIntensity: 0.72,
+        legDarkness: 0.13
+    },
+
+    Grey: {
+        color: "#bcbab3",
+        roughness: 0.65,
+        sheen: 0.36,
+        sheenColor: "#deded9",
+        sheenRoughness: 0.75,
+        specular: 0.30,
+        pigmentation: 0.43,
+        hairIntensity: 1,
+        legDarkness: 0.12
+    },
+
+    Palomino: {
+        color: "#c69355",
+        roughness: 0.57,
+        sheen: 0.48,
+        sheenColor: "#ecd4a0",
+        sheenRoughness: 0.68,
+        specular: 0.36,
+        pigmentation: 0.32,
+        hairIntensity: 0.88,
+        legDarkness: 0.09
+    }
+};
+
+const targetColor = new THREE.Color(presets.Bay.color);
+
+const targetSheenColor = new THREE.Color(
+    presets.Bay.sheenColor
+);
+
+const skinSettings = {
+
+    detail: { value: 1 },
+
+    density: { value: 7.5 },
+
+    pigmentation: { value: 0.34 },
+
+    bumpStrength: { value: 0.00055 },
+
+    hairIntensity: { value: 0.85 },
+
+    shineVariation: { value: 0.17 },
+
+    legDarkness: { value: 0.32 }
+};
+
+let hairTexture;
+
+// ============================================================
+// PROCEDURAL HORSE HAIR TEXTURE
+// ============================================================
+
+function createHairTexture(size = 1024) {
+
+    const random = seededRandom(193847);
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = size;
+    canvas.height = size;
+
+    const ctx = canvas.getContext("2d", {
+        willReadFrequently: true
+    });
+
+    ctx.fillStyle = "rgb(128,128,128)";
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    function hair(x, y, length, angle, width, shade, alpha) {
+
+        const dx = Math.cos(angle) * length;
+        const dy = Math.sin(angle) * length;
+
+        const curve = (random() - 0.5) * 2.5;
+
+        ctx.strokeStyle =
+            `rgba(${shade},${shade},${shade},${alpha})`;
+
+        ctx.lineWidth = width;
+
+        const offsetsX = [0];
+        const offsetsY = [0];
+
+        const margin = length + 4;
+
+        if (x < margin) offsetsX.push(size);
+        if (x > size - margin) offsetsX.push(-size);
+
+        if (y < margin) offsetsY.push(size);
+        if (y > size - margin) offsetsY.push(-size);
+
+        for (const ox of offsetsX) {
+
+            for (const oy of offsetsY) {
+
+                ctx.beginPath();
+
+                ctx.moveTo(x + ox, y + oy);
+
+                ctx.quadraticCurveTo(
+                    x + ox + dx * 0.5,
+                    y + oy + dy * 0.5 + curve,
+                    x + ox + dx,
+                    y + oy + dy
+                );
+
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Dense undercoat.
+
+    for (let i = 0; i < 95000; i++) {
+
+        hair(
+            random() * size,
+            random() * size,
+            3 + random() * 11,
+            (random() - 0.5) * 0.34,
+            0.4 + random() * 0.8,
+            random() < 0.5 ? 62 : 192,
+            0.18 + random() * 0.32
+        );
+    }
+
+    // Main directional coat.
+
+    for (let i = 0; i < 48000; i++) {
+
+        const x = random() * size;
+        const y = random() * size;
+
+        const flow =
+            Math.sin(y / size * Math.PI * 6) * 0.045 +
+            Math.sin(x / size * Math.PI * 4) * 0.025;
+
+        hair(
+            x,
+            y,
+            10 + random() * 27,
+            flow + (random() - 0.5) * 0.16,
+            0.45 + random() * 0.75,
+            random() < 0.53 ? 48 : 220,
+            0.15 + random() * 0.32
+        );
+    }
+
+    // Longer guard hairs.
+
+    for (let i = 0; i < 6500; i++) {
+
+        hair(
+            random() * size,
+            random() * size,
+            20 + random() * 35,
+            (random() - 0.5) * 0.28,
+            0.45 + random() * 0.45,
+            random() < 0.5 ? 30 : 235,
+            0.18 + random() * 0.28
+        );
+    }
+
+    function noiseGrid(resolution) {
+
+        const grid = new Float32Array(
+            resolution * resolution
+        );
+
+        for (let i = 0; i < grid.length; i++) {
+            grid[i] = random();
+        }
+
+        return function(u, v) {
+
+            const x = u * resolution;
+            const y = v * resolution;
+
+            const ix = Math.floor(x);
+            const iy = Math.floor(y);
+
+            let fx = x - ix;
+            let fy = y - iy;
+
+            fx = fx * fx * (3 - 2 * fx);
+            fy = fy * fy * (3 - 2 * fy);
+
+            const x0 = ix % resolution;
+            const x1 = (ix + 1) % resolution;
+
+            const y0 = iy % resolution;
+            const y1 = (iy + 1) % resolution;
+
+            const a = grid[y0 * resolution + x0];
+            const b = grid[y0 * resolution + x1];
+            const c = grid[y1 * resolution + x0];
+            const d = grid[y1 * resolution + x1];
+
+            const top = a + (b - a) * fx;
+            const bottom = c + (d - c) * fx;
+
+            return top + (bottom - top) * fy;
+        };
+    }
+
+    const largeNoise = noiseGrid(4);
+    const mediumNoise = noiseGrid(13);
+    const fineNoise = noiseGrid(62);
+
+    const image = ctx.getImageData(0, 0, size, size);
+
+    const pixels = image.data;
+
+    for (let y = 0; y < size; y++) {
+
+        for (let x = 0; x < size; x++) {
+
+            const index = (y * size + x) * 4;
+
+            const u = x / size;
+            const v = y / size;
+
+            const pigment =
+                largeNoise(u, v) * 0.48 +
+                mediumNoise(u, v) * 0.34 +
+                fineNoise(u, v) * 0.18;
+
+            const roughness =
+                fineNoise(u, v) * 0.65 +
+                random() * 0.35;
+
+            // R = hair fibers
+            // G = pigmentation
+            // B = surface roughness
+
+            pixels[index + 1] = Math.round(pigment * 255);
+            pixels[index + 2] = Math.round(roughness * 255);
+            pixels[index + 3] = 255;
+        }
+    }
+
+    ctx.putImageData(image, 0, 0);
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace = THREE.NoColorSpace;
+
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+
+    texture.generateMipmaps = true;
+
+    texture.anisotropy = Math.min(
+        16,
+        renderer.capabilities.getMaxAnisotropy()
+    );
+
+    texture.needsUpdate = true;
+
+    return texture;
+}
+
+// ============================================================
+// ANIMATION-SAFE GEOMETRY SUBDIVISION
+// ============================================================
+
+function subdivideHorse(source) {
+
+    const position = source.getAttribute("position");
+    const color = source.getAttribute("color");
+
+    const morphs = source.morphAttributes.position || [];
+
+    const originalIndex = source.index;
+
+    const vertexMap = new Map();
+
+    const representatives = [];
+    const groups = [];
+
+    const oldToNew = new Uint32Array(position.count);
+
+    function vertexKey(i) {
+
+        const values = [
+            position.getX(i),
+            position.getY(i),
+            position.getZ(i)
+        ];
+
+        for (const morph of morphs) {
+
+            values.push(
+                morph.getX(i),
+                morph.getY(i),
+                morph.getZ(i)
+            );
+        }
+
+        return values.map(
+            v => Math.round(v * 100000)
+        ).join(",");
+    }
+
+    // Weld vertices with identical animation trajectories.
+
+    for (let i = 0; i < position.count; i++) {
+
+        const key = vertexKey(i);
+
+        if (!vertexMap.has(key)) {
+
+            vertexMap.set(key, representatives.length);
+
+            representatives.push(i);
+            groups.push([]);
+        }
+
+        const index = vertexMap.get(key);
+
+        oldToNew[i] = index;
+        groups[index].push(i);
+    }
+
+    const vertexCount = representatives.length;
+
+    const triangles = [];
+
+    const count = originalIndex
+        ? originalIndex.count
+        : position.count;
+
+    function getIndex(i) {
+
+        return oldToNew[
+            originalIndex ? originalIndex.getX(i) : i
+        ];
+    }
+
+    for (let i = 0; i < count; i += 3) {
+
+        const a = getIndex(i);
+        const b = getIndex(i + 1);
+        const c = getIndex(i + 2);
+
+        if (a !== b && a !== c && b !== c) {
+            triangles.push([a,b,c]);
+        }
+    }
+
+    const neighbors = Array.from(
+        { length: vertexCount },
+        () => new Set()
+    );
+
+    const boundary = Array.from(
+        { length: vertexCount },
+        () => new Set()
+    );
+
+    const edges = new Map();
+
+    function getEdge(a, b, opposite) {
+
+        const key = a < b
+            ? `${a}:${b}`
+            : `${b}:${a}`;
+
+        let edge = edges.get(key);
+
+        if (!edge) {
+
+            edge = {
+                a,
+                b,
+                opposite: [],
+                index: vertexCount + edges.size
+            };
+
+            edges.set(key, edge);
+        }
+
+        edge.opposite.push(opposite);
+
+        neighbors[a].add(b);
+        neighbors[b].add(a);
+
+        return edge.index;
+    }
+
+    const indices = [];
+
+    for (const [a,b,c] of triangles) {
+
+        const ab = getEdge(a,b,c);
+        const bc = getEdge(b,c,a);
+        const ca = getEdge(c,a,b);
+
+        indices.push(
+            a,ab,ca,
+            b,bc,ab,
+            c,ca,bc,
+            ab,bc,ca
+        );
+    }
+
+    for (const edge of edges.values()) {
+
+        if (edge.opposite.length === 1) {
+
+            boundary[edge.a].add(edge.b);
+            boundary[edge.b].add(edge.a);
+        }
+    }
+
+    const weights = [];
+
+    for (let i = 0; i < vertexCount; i++) {
+
+        const ring = [...neighbors[i]];
+        const border = [...boundary[i]];
+
+        if (border.length === 2) {
+
+            weights.push([
+                [i,0.75],
+                [border[0],0.125],
+                [border[1],0.125]
+            ]);
+
+        } else if (border.length || ring.length < 3) {
+
+            weights.push([[i,1]]);
+
+        } else {
+
+            const n = ring.length;
+
+            const beta = n === 3
+                ? 3 / 16
+                : 3 / (8 * n);
+
+            weights.push([
+                [i,1 - n * beta],
+                ...ring.map(j => [j,beta])
+            ]);
+        }
+    }
+
+    for (const edge of edges.values()) {
+
+        const {a,b,opposite} = edge;
+
+        if (opposite.length === 2) {
+
+            weights.push([
+                [a,0.375],
+                [b,0.375],
+                [opposite[0],0.125],
+                [opposite[1],0.125]
+            ]);
+
+        } else {
+
+            weights.push([
+                [a,0.5],
+                [b,0.5]
+            ]);
+        }
+    }
+
+    function subdivideAttribute(attribute, average = false) {
+
+        const base = new Float32Array(vertexCount * 3);
+
+        for (let i = 0; i < vertexCount; i++) {
+
+            const group = average
+                ? groups[i]
+                : [representatives[i]];
+
+            for (const oldIndex of group) {
+
+                base[i * 3] +=
+                    attribute.getX(oldIndex) / group.length;
+
+                base[i * 3 + 1] +=
+                    attribute.getY(oldIndex) / group.length;
+
+                base[i * 3 + 2] +=
+                    attribute.getZ(oldIndex) / group.length;
+            }
+        }
+
+        const output = new Float32Array(weights.length * 3);
+
+        for (let i = 0; i < weights.length; i++) {
+
+            for (const [j,w] of weights[i]) {
+
+                output[i * 3] += base[j * 3] * w;
+
+                output[i * 3 + 1] += base[j * 3 + 1] * w;
+
+                output[i * 3 + 2] += base[j * 3 + 2] * w;
+            }
+        }
+
+        return new THREE.BufferAttribute(output, 3);
+    }
+
+    const geometry = new THREE.BufferGeometry();
+
+    geometry.setIndex(indices);
+
+    geometry.setAttribute(
+        "position",
+        subdivideAttribute(position)
+    );
+
+    if (color) {
+
+        geometry.setAttribute(
+            "color",
+            subdivideAttribute(color, true)
+        );
+    }
+
+    geometry.computeVertexNormals();
+
+    geometry.morphTargetsRelative =
+        source.morphTargetsRelative;
+
+    if (morphs.length) {
+
+        geometry.morphAttributes.position =
+            morphs.map(attribute => {
+
+                const result = subdivideAttribute(attribute);
+
+                result.name = attribute.name;
+
+                return result;
+            });
+
+        const basePosition = geometry.getAttribute("position");
+        const baseNormal = geometry.getAttribute("normal");
+
+        geometry.morphAttributes.normal =
+            geometry.morphAttributes.position.map(morph => {
+
+                const pose = new THREE.BufferGeometry();
+
+                pose.setIndex(geometry.index);
+
+                const points = morph.array.slice();
+
+                if (geometry.morphTargetsRelative) {
+
+                    for (let i = 0; i < points.length; i++) {
+                        points[i] += basePosition.array[i];
+                    }
+                }
+
+                pose.setAttribute(
+                    "position",
+                    new THREE.BufferAttribute(points, 3)
+                );
+
+                pose.computeVertexNormals();
+
+                const normals =
+                    pose.getAttribute("normal").array.slice();
+
+                if (geometry.morphTargetsRelative) {
+
+                    for (let i = 0; i < normals.length; i++) {
+                        normals[i] -= baseNormal.array[i];
+                    }
+                }
+
+                pose.dispose();
+
+                return new THREE.BufferAttribute(normals, 3);
+            });
+    }
+
+    geometry.computeBoundingSphere();
+
+    return geometry;
+}
+
+// ============================================================
+// REALISTIC HORSE COAT MATERIAL
+// ============================================================
+
+function makeHorseMaterial(geometry) {
+
+    const colors = geometry.getAttribute("color");
+
+    if (colors) {
+
+        const luminance = new Float32Array(colors.count);
+
+        for (let i = 0; i < colors.count; i++) {
+
+            luminance[i] =
+                colors.getX(i) * 0.2126 +
+                colors.getY(i) * 0.7152 +
+                colors.getZ(i) * 0.0722;
+        }
+
+        const sorted = Array.from(luminance)
+            .sort((a,b) => a-b);
+
+        const reference = Math.max(
+            sorted[Math.floor(sorted.length * 0.75)],
+            0.001
+        );
+
+        for (let i = 0; i < colors.count; i++) {
+
+            const value = THREE.MathUtils.clamp(
+                luminance[i] / reference,
+                0.018,
+                1.2
+            );
+
+            colors.setXYZ(i, value, value, value);
+        }
+
+        colors.needsUpdate = true;
+    }
+
+    if (!geometry.getAttribute("normal")) {
+        geometry.computeVertexNormals();
+    }
+
+    const bounds = new THREE.Box3()
+        .setFromBufferAttribute(
+            geometry.getAttribute("position")
+        );
+
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+
+    bounds.getSize(size);
+    bounds.getCenter(center);
+
+    const length = Math.max(size.x, size.z, 0.001);
+
+    const material = new THREE.MeshPhysicalMaterial({
+
+        color: targetColor,
+
+        vertexColors: Boolean(colors),
+
+        roughness: 0.54,
+
+        metalness: 0,
+
+        sheen: 0.46,
+
+        sheenColor: new THREE.Color("#b78c70"),
+
+        sheenRoughness: 0.65,
+
+        clearcoat: 0.018,
+
+        clearcoatRoughness: 0.54,
+
+        specularIntensity: 0.36,
+
+        specularColor: new THREE.Color("#fff6e9"),
+
+        ior: 1.46,
+
+        flatShading: false,
+
+        envMapIntensity: 0.8
+    });
+
+    material.onBeforeCompile = shader => {
+
+        Object.assign(shader.uniforms, {
+
+            uHairMap: {value: hairTexture},
+
+            uRestCenter: {value: center},
+
+            uHorseLength: {value: length},
+
+            uRestHeight: {
+                value: Math.max(size.y, 0.001)
+            },
+
+            uMinimumY: {value: bounds.min.y},
+
+            uLongAxisZ: {
+                value: size.z > size.x ? 1 : 0
+            },
+
+            uDetail: skinSettings.detail,
+
+            uDensity: skinSettings.density,
+
+            uPigmentation: skinSettings.pigmentation,
+
+            uHairIntensity: skinSettings.hairIntensity,
+
+            uBumpStrength: skinSettings.bumpStrength,
+
+            uShineVariation: skinSettings.shineVariation,
+
+            uLegDarkness: skinSettings.legDarkness
+        });
+
+        // Resting position and normal are captured before
+        // the animation transforms the geometry.
+
+        shader.vertexShader = shader.vertexShader.replace(
+            "#include <common>",
+            `
+            #include <common>
+
+            uniform vec3 uRestCenter;
+            uniform float uHorseLength;
+            uniform float uRestHeight;
+            uniform float uMinimumY;
+            uniform float uLongAxisZ;
+
+            varying vec3 vCoatPosition;
+            varying vec3 vCoatNormal;
+            varying float vCoatHeight;
+            `
+        );
+
+        shader.vertexShader = shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            `
+            #include <begin_vertex>
+
+            vec3 equinePosition =
+                (position - uRestCenter) / uHorseLength;
+
+            vec3 equineNormal = normalize(normal);
+
+            vCoatPosition = mix(
+                equinePosition,
+                equinePosition.zyx,
+                uLongAxisZ
+            );
+
+            vCoatNormal = mix(
+                equineNormal,
+                equineNormal.zyx,
+                uLongAxisZ
+            );
+
+            vCoatHeight = clamp(
+                (position.y - uMinimumY) / uRestHeight,
+                0.0,
+                1.0
+            );
+            `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <common>",
+            `
+            #include <common>
+
+            uniform sampler2D uHairMap;
+
+            uniform float uDetail;
+            uniform float uDensity;
+            uniform float uPigmentation;
+            uniform float uHairIntensity;
+            uniform float uBumpStrength;
+            uniform float uShineVariation;
+            uniform float uLegDarkness;
+
+            varying vec3 vCoatPosition;
+            varying vec3 vCoatNormal;
+            varying float vCoatHeight;
+
+            vec3 sampleCoat(
+                vec3 p,
+                vec3 n,
+                float density
+            ) {
+
+                vec3 blend = pow(
+                    abs(normalize(n)),
+                    vec3(5.0)
+                );
+
+                blend /= max(
+                    blend.x + blend.y + blend.z,
+                    0.0001
+                );
+
+                vec3 q = p * density;
+
+                float flow =
+                    sin(p.x * 13.0 + p.y * 7.0) * 0.012 +
+                    sin(p.y * 21.0 + p.z * 9.0) * 0.006;
+
+                q.y += flow;
+
+                vec3 side = texture2D(
+                    uHairMap,
+                    q.xy
+                ).rgb;
+
+                vec3 top = texture2D(
+                    uHairMap,
+                    q.xz + vec2(0.37,0.68)
+                ).rgb;
+
+                vec3 front = texture2D(
+                    uHairMap,
+                    q.yz + vec2(0.16,0.41)
+                ).rgb;
+
+                float legMask =
+                    1.0 - smoothstep(
+                        0.23,
+                        0.45,
+                        vCoatHeight
+                    );
+
+                vec3 legSide = texture2D(
+                    uHairMap,
+                    q.yx + vec2(0.42,0.13)
+                ).rgb;
+
+                side = mix(side,legSide,legMask);
+
+                return
+                    front * blend.x +
+                    top * blend.y +
+                    side * blend.z;
+            }
+
+            vec3 equineBumpNormal(
+                vec3 surfacePosition,
+                vec3 surfaceNormal,
+                float height
+            ) {
+
+                vec3 dpdx = dFdx(surfacePosition);
+                vec3 dpdy = dFdy(surfacePosition);
+
+                float dhdx = dFdx(height);
+                float dhdy = dFdy(height);
+
+                vec3 r1 = cross(dpdy,surfaceNormal);
+                vec3 r2 = cross(surfaceNormal,dpdx);
+
+                float det = dot(dpdx,r1);
+
+                vec3 gradient =
+                    sign(det) * (dhdx * r1 + dhdy * r2);
+
+                return normalize(
+                    max(abs(det),0.000000001)
+                    * surfaceNormal - gradient
+                );
+            }
+            `
+        );
+
+        // Pigmentation, hair fibers and coat variation.
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `
+            #include <color_fragment>
+
+            vec3 coatData = sampleCoat(
+                vCoatPosition,
+                vCoatNormal,
+                uDensity
+            );
+
+            vec3 macroCoat = sampleCoat(
+                vCoatPosition + vec3(0.17,0.41,0.28),
+                vCoatNormal,
+                1.35
+            );
+
+            float hairFiber =
+                (coatData.r - 0.5) * 2.0;
+
+            float pigment =
+                (macroCoat.g - 0.5) * 2.0;
+
+            float finePigment =
+                (coatData.g - 0.5) * 2.0;
+
+            float fiberBrightness =
+                1.0 +
+                hairFiber *
+                0.33 *
+                uHairIntensity *
+                uDetail;
+
+            float pigmentBrightness =
+                1.0 +
+                pigment * uPigmentation +
+                finePigment * 0.085;
+
+            diffuseColor.rgb *= max(
+                fiberBrightness * pigmentBrightness,
+                0.35
+            );
+
+            vec3 coatTint = vec3(
+                1.0 + pigment * 0.035,
+                1.0 + pigment * 0.009,
+                1.0 - pigment * 0.026
+            );
+
+            diffuseColor.rgb *= coatTint;
+
+            float lowerLegMask =
+                1.0 - smoothstep(
+                    0.12,
+                    0.35,
+                    vCoatHeight
+                );
+
+            diffuseColor.rgb *=
+                1.0 - lowerLegMask * uLegDarkness;
+            `
+        );
+
+        // Microscopic roughness variation.
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <roughnessmap_fragment>",
+            `
+            #include <roughnessmap_fragment>
+
+            float coatRoughness =
+                (coatData.b - 0.5) * 2.0;
+
+            float pigmentRoughness =
+                (macroCoat.g - 0.5) * 0.10;
+
+            roughnessFactor = clamp(
+                roughnessFactor +
+                coatRoughness * uShineVariation +
+                pigmentRoughness,
+                0.32,
+                0.89
+            );
+            `
+        );
+
+        // Fine surface relief.
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <normal_fragment_maps>",
+            `
+            #include <normal_fragment_maps>
+
+            float hairHeight =
+                (coatData.r - 0.5) *
+                uBumpStrength *
+                uHairIntensity *
+                uDetail;
+
+            normal = equineBumpNormal(
+                -vViewPosition,
+                normal,
+                hairHeight
+            );
+            `
+        );
+
+        material.userData.shader = shader;
+    };
+
+    material.customProgramCacheKey = () =>
+        "equine-procedural-coat-r170-v2";
+
+    coatMaterials.push(material);
+
+    return material;
+}
+
+// ============================================================
+// COAT TRANSITIONS
+// ============================================================
+
+function updateCoat(delta) {
+
+    const preset = presets[selectedCoat];
+
+    const blend = 1 - Math.exp(-6 * delta);
+
+    const lerp = THREE.MathUtils.lerp;
+
+    for (const material of coatMaterials) {
+
+        material.color.lerp(targetColor, blend);
+
+        material.sheenColor.lerp(
+            targetSheenColor,
+            blend
+        );
+
+        const roughness = THREE.MathUtils.clamp(
+            preset.roughness -
+            (coatShine - 1) * 0.14,
+            0.32,
+            0.88
+        );
+
+        material.roughness = lerp(
+            material.roughness,
+            roughness,
+            blend
+        );
+
+        material.sheen = lerp(
+            material.sheen,
+            Math.max(0.0001, preset.sheen * coatShine),
+            blend
+        );
+
+        material.sheenRoughness = lerp(
+            material.sheenRoughness,
+            preset.sheenRoughness,
+            blend
+        );
+
+        material.specularIntensity = lerp(
+            material.specularIntensity,
+            preset.specular * coatShine,
+            blend
+        );
+    }
+
+    skinSettings.pigmentation.value = lerp(
+        skinSettings.pigmentation.value,
+        preset.pigmentation,
+        blend
+    );
+
+    skinSettings.hairIntensity.value = lerp(
+        skinSettings.hairIntensity.value,
+        preset.hairIntensity,
+        blend
+    );
+
+    skinSettings.legDarkness.value = lerp(
+        skinSettings.legDarkness.value,
+        preset.legDarkness,
+        blend
+    );
+}
+
+// ============================================================
+// HORSE MODEL
+// ============================================================
+
+const horseRoot = new THREE.Group();
+
+scene.add(horseRoot);
+
+const loader = new GLTFLoader();
+
+const modelURLs = [
+
+    "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Horse.glb",
+
+    "https://threejs.org/examples/models/gltf/Horse.glb",
+
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/Horse.glb"
+];
+
+async function loadHorse() {
+
+    let lastError;
+
+    for (const url of modelURLs) {
+
+        try {
+
+            return await loader.loadAsync(url, progress => {
+
+                if (progress.total > 0) {
+
+                    const percent = Math.round(
+                        progress.loaded /
+                        progress.total * 100
+                    );
+
+                    status.textContent =
+                        `Loading animated horse… ${percent}%`;
+                }
+            });
+
+        } catch (error) {
+
+            lastError = error;
+
+            console.warn("Model source unavailable:", url);
+        }
+    }
+
+    throw lastError;
+}
+
+// ============================================================
+// CAMERA
+// ============================================================
+
+function resetCamera() {
+
+    const aspect = innerWidth / innerHeight;
+
+    const verticalFov = THREE.MathUtils.degToRad(
+        camera.fov
+    );
+
+    const horizontalFov = 2 * Math.atan(
+        Math.tan(verticalFov / 2) * aspect
+    );
+
+    const widthDistance =
+        horseWidth * 0.5 /
+        Math.tan(horizontalFov / 2);
+
+    const heightDistance =
+        horseHeight * 0.5 /
+        Math.tan(verticalFov / 2);
+
+    const mobile = innerWidth <= 720 &&
+                   innerHeight > innerWidth;
+
+    const distance = Math.max(
+        widthDistance,
+        heightDistance
+    ) * (mobile ? 1.23 : 1.52);
+
+    const targetY = horseHeight * (
+        mobile ? 0.17 : 0.48
+    );
+
+    controls.target.set(0, targetY, 0);
+
+    camera.position.set(
+        distance * 0.32,
+        targetY + distance * 0.145,
+        distance * 0.95
+    );
+
+    camera.clearViewOffset();
+
+    if (mobile) {
+
+        camera.setViewOffset(
+            innerWidth,
+            innerHeight,
+            0,
+            innerHeight * 0.085,
+            innerWidth,
+            innerHeight
+        );
+
+    } else if (innerWidth > 950) {
+
+        camera.setViewOffset(
+            innerWidth,
+            innerHeight,
+            innerWidth * 0.075,
+            0,
+            innerWidth,
+            innerHeight
+        );
+    }
+
+    controls.maxDistance = Math.max(
+        24,
+        distance * 2.2
+    );
+
+    camera.lookAt(controls.target);
+
+    controls.update();
+    controls.saveState();
+}
+
+// ============================================================
+// MODEL INITIALIZATION
+// ============================================================
+
+async function initialize() {
+
+    try {
+
+        status.textContent = "Loading animated horse…";
+
+        const gltf = await loadHorse();
+
+        const horse = gltf.scene;
+
+        status.textContent =
+            "Generating individual hair fibers…";
+
+        await nextFrame();
+        await nextFrame();
+
+        hairTexture = createHairTexture(1024);
+
+        status.textContent =
+            "Refining anatomy and skin materials…";
+
+        await nextFrame();
+        await nextFrame();
+
+        horse.traverse(object => {
+
+            if (!object.isMesh) return;
+
+            const original = object.geometry;
+
+            if (
+                !object.isSkinnedMesh &&
+                original.getAttribute("position").count < 100000
+            ) {
+
+                try {
+
+                    object.geometry = subdivideHorse(original);
+
+                } catch (error) {
+
+                    console.warn(
+                        "Using original horse geometry.",
+                        error
+                    );
+
+                    object.geometry = original;
+                }
+            }
+
+            object.material = makeHorseMaterial(
+                object.geometry
+            );
+
+            object.castShadow = true;
+            object.receiveShadow = true;
+
+            object.frustumCulled = false;
+        });
+
+        horseRoot.add(horse);
+
+        horseRoot.updateMatrixWorld(true);
+
+        const bounds = new THREE.Box3()
+            .setFromObject(horseRoot, true);
+
+        const size = new THREE.Vector3();
+
+        bounds.getSize(size);
+
+        if (size.z > size.x) {
+
+            horseRoot.rotation.y = Math.PI / 2;
+        }
+
+        horseRoot.updateMatrixWorld(true);
+
+        bounds.setFromObject(horseRoot, true);
+        bounds.getSize(size);
+
+        const longestSide = Math.max(size.x, size.z);
+
+        if (!Number.isFinite(longestSide) || longestSide <= 0) {
+            throw new Error("Invalid horse geometry.");
+        }
+
+        const scale = 3.65 / longestSide;
+
+        horseRoot.scale.setScalar(scale);
+
+        horseRoot.updateMatrixWorld(true);
+
+        if (gltf.animations.length > 0) {
+
+            mixer = new THREE.AnimationMixer(horse);
+
+            const action = mixer.clipAction(
+                gltf.animations[0]
+            );
+
+            action.setLoop(THREE.LoopRepeat, Infinity);
+
+            action.play();
+
+        } else {
+
+            $("play").disabled = true;
+            $("speed").disabled = true;
+        }
+
+        status.textContent = "Preparing galloping animation…";
+
+        await nextFrame();
+
+        // Sample the full animation envelope.
+
+        const motionBounds = new THREE.Box3();
+        const sampleBounds = new THREE.Box3();
+
+        if (
+            mixer &&
+            gltf.animations[0].duration > 0
+        ) {
+
+            const duration = gltf.animations[0].duration;
+
+            for (let i = 0; i < 32; i++) {
+
+                mixer.setTime(duration * i / 32);
+
+                horseRoot.updateMatrixWorld(true);
+
+                sampleBounds.setFromObject(
+                    horseRoot,
+                    true
+                );
+
+                motionBounds.union(sampleBounds);
+            }
+
+            mixer.setTime(0);
+
+        } else {
+
+            motionBounds.setFromObject(horseRoot, true);
+        }
+
+        const center = new THREE.Vector3();
+
+        motionBounds.getCenter(center);
+        motionBounds.getSize(size);
+
+        horseRoot.position.set(
+            -center.x,
+            -motionBounds.min.y,
+            -center.z
+        );
+
+        horseWidth = Math.max(size.x, size.z);
+        horseHeight = size.y;
+
+        horseRoot.updateMatrixWorld(true);
+
+        resetCamera();
+
+        status.textContent =
+            "Preparing lighting and skin shaders…";
+
+        await nextFrame();
+
+        await renderer.compileAsync(scene, camera);
+
+        ready = true;
+
+        clock.getDelta();
+
+        loading.classList.add("hidden");
+
+    } catch (error) {
+
+        showError(
+            "Unable to prepare the horse. Please check your " +
+            "internet connection and run this file through " +
+            "a local web server.",
+            error
+        );
+    }
+}
+
+// ============================================================
+// INTERACTION
+// ============================================================
+
+function toggleAnimation() {
+
+    if (!mixer) return;
+
+    playing = !playing;
+
+    $("play").textContent = playing
+        ? "❚❚ Pause"
+        : "▶ Play";
+
+    $("play").classList.toggle(
+        "active",
+        playing
+    );
+}
+
+$("play").addEventListener(
+    "click",
+    toggleAnimation
+);
+
+$("rotate").addEventListener("click", () => {
+
+    controls.autoRotate = !controls.autoRotate;
+
+    $("rotate").classList.toggle(
+        "active",
+        controls.autoRotate
+    );
+
+    $("rotate").setAttribute(
+        "aria-pressed",
+        String(controls.autoRotate)
+    );
+});
+
+$("reset").addEventListener("click", () => {
+
+    controls.autoRotate = false;
+
+    $("rotate").classList.remove("active");
+
+    $("rotate").setAttribute(
+        "aria-pressed",
+        "false"
+    );
+
+    resetCamera();
+});
+
+$("speed").addEventListener("input", event => {
+
+    animationSpeed = Number(event.target.value);
+
+    $("speedValue").textContent =
+        animationSpeed.toFixed(2) + "×";
+});
+
+$("detail").addEventListener("input", event => {
+
+    const value = Number(event.target.value);
+
+    skinSettings.detail.value = value;
+
+    $("detailValue").textContent =
+        Math.round(value * 100) + "%";
+});
+
+$("density").addEventListener("input", event => {
+
+    const value = Number(event.target.value);
+
+    skinSettings.density.value = value;
+
+    $("densityValue").textContent =
+        value.toFixed(1);
+});
+
+$("shine").addEventListener("input", event => {
+
+    coatShine = Number(event.target.value);
+
+    $("shineValue").textContent =
+        Math.round(coatShine * 100) + "%";
+});
+
+document.querySelectorAll(".swatch").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        document.querySelectorAll(".swatch").forEach(item => {
+
+            item.classList.remove("active");
+
+            item.setAttribute(
+                "aria-pressed",
+                "false"
+            );
+        });
+
+        button.classList.add("active");
+
+        button.setAttribute(
+            "aria-pressed",
+            "true"
+        );
+
+        selectedCoat = button.dataset.coat;
+
+        const preset = presets[selectedCoat];
+
+        targetColor.set(preset.color);
+
+        targetSheenColor.set(preset.sheenColor);
+
+        $("coatName").textContent = selectedCoat;
+    });
+});
+
+window.addEventListener("keydown", event => {
+
+    if (event.repeat) return;
+
+    if (
+        ["INPUT","BUTTON","SELECT"].includes(
+            event.target.tagName
+        )
+    ) return;
+
+    if (event.code === "Space") {
+
+        event.preventDefault();
+
+        toggleAnimation();
+    }
+
+    if (event.code === "KeyR") {
+        resetCamera();
+    }
+});
+
+renderer.domElement.addEventListener(
+    "dblclick",
+    resetCamera
+);
+
+// ============================================================
+// RESPONSIVE LAYOUT
+// ============================================================
+
+window.addEventListener("resize", () => {
+
+    camera.aspect = innerWidth / innerHeight;
+
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(innerWidth, innerHeight);
+
+    renderer.setPixelRatio(
+        Math.min(devicePixelRatio, 2)
+    );
+
+    if (ready) resetCamera();
+});
+
+document.addEventListener("visibilitychange", () => {
+
+    clock.getDelta();
+});
+
+renderer.domElement.addEventListener(
+    "webglcontextlost",
+    event => {
+
+        event.preventDefault();
+
+        showError(
+            "The graphics context was lost. Reload to restore it.",
+            new Error("WebGL context lost")
+        );
+    }
+);
+
+// ============================================================
+// RENDER LOOP
+// ============================================================
+
+function animate() {
+
+    const delta = Math.min(
+        clock.getDelta(),
+        0.05
+    );
+
+    if (ready && mixer && playing) {
+
+        mixer.update(delta * animationSpeed);
+    }
+
+    if (ready) {
+
+        updateCoat(delta);
+
+        controls.update(delta);
+
+        renderer.render(scene, camera);
+    }
+}
+
+renderer.setAnimationLoop(animate);
+
+initialize();
+
+</script>
+
+</body>
+</html>
